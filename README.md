@@ -9,6 +9,17 @@ Está construido sobre el app **Registro de manejo** (misma base: PWA que se agr
 - **Km del flete = km por ruta hasta el acceso + km del camino de la empresa.** Reemplaza los agregados estimados que había (Yby Pora +6 km, La Esperanza ~21 km en línea recta). En el mapa, el tramo por ruta va en azul, el camino de la empresa en verde, con las marcas «Acceso» y el corral de la estancia; el texto de la orden dice cuántos km son de cada tramo. Los puntos intermedios que agrega el comisionista quedan antes del acceso.
 - Cerro Memby y Yby Pytá siguen como antes (hasta la coordenada de la estancia) hasta que tengan su camino. Para cambiar o agregar un camino: `CAMINOS_CORRAL` en `index.html` ([lon, lat] desde el acceso hasta el corral, y los km).
 
+## Novedades app 2.3.1 · servidor 2.4.1–2.4.3 · Vale el total de la FACTURA (02/12/2026)
+
+Regla de Lucas: **hasta que Pedro autoriza se muestran los dos totales — el acordado en la orden y el de la factura leída — y la diferencia en destaque; una vez autorizada, vale solo el total de la factura**, para el SAP, Asana, la planilla de compras, el PDF firmado, los correos y el pago.
+
+- **Antes de autorizar** (correo del pedido, página del enlace, WhatsApp y pantalla de la orden en el app): recuadro rojo «⚠ La factura no coincide con la orden» con orden, factura y diferencia; el asunto del correo lleva «⚠ FACTURA ≠ ORDEN».
+- **Al autorizar** (servidor 2.4.3): si el total leído de la(s) factura(s) difiere del de la orden, la orden pasa a `total_pagar` = factura y se recalculan IVA 5 %, por cabeza, por kg, comisión (si es %), puesto y US$. El total de la orden queda en `total_acordado` y la explicación en `total_factura_nota` (va al correo, a Asana y al log). El sello de la firma ya usa el total de la factura.
+- Si se vuelve a guardar una orden ya autorizada, el ajuste se aplica de nuevo (o se limpia si la orden se corrigió y coincide).
+- Sin el total leído en alguna factura, no se ajusta nada (vale el de la orden).
+- Caso que lo motivó: Joel Portillo (01/12/2026) — orden 5.824 kg × 23.000 = ₲ 133.952.000; factura 30 × 4.462.000 = ₲ 133.860.000 (5.820 kg); diferencia −₲ 92.000.
+- Servidor 2.4.1: el puente crea el proveedor y registra/vincula el timbrado en el SAP (autorizado por Lucas). Servidor 2.4.2: el aviso del borrador muestra el total de la factura y, si difiere, el de la orden.
+
 ## Novedades app 2.3.0 · servidor 2.4.0 · La compra contra la curva de invernada: ε del mercado y ε nuestro (27/11/2026)
 - Cuando Pedro (o cualquier administrador) mira una compra, ve dónde cae el negocio en la curva **α + β · peso**, con dos números.
 - **ε mercado = precio por cabeza ÷ (α del sexo + β × peso) − 1.**
