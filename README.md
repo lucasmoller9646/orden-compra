@@ -9,6 +9,12 @@ Está construido sobre el app **Registro de manejo** (misma base: PWA que se agr
 - **Km del flete = km por ruta hasta el acceso + km del camino de la empresa.** Reemplaza los agregados estimados que había (Yby Pora +6 km, La Esperanza ~21 km en línea recta). En el mapa, el tramo por ruta va en azul, el camino de la empresa en verde, con las marcas «Acceso» y el corral de la estancia; el texto de la orden dice cuántos km son de cada tramo. Los puntos intermedios que agrega el comisionista quedan antes del acceso.
 - Cerro Memby y Yby Pytá siguen como antes (hasta la coordenada de la estancia) hasta que tengan su camino. Para cambiar o agregar un camino: `CAMINOS_CORRAL` en `index.html` ([lon, lat] desde el acceso hasta el corral, y los km).
 
+## Novedades app 2.4.0 · servidor 2.4.4 · «Flete incluido» (02/12/2026)
+
+- En «5 · Destino y flete», la transportadora tiene una cuarta opción: **Flete incluido**. Es para la compra en que el vendedor entrega los animales en la estancia y el flete ya va dentro del precio.
+- Con «Flete incluido»: flete = ₲ 0; no se piden cabezas por camión, viajes ni precio por viaje; se ocultan la sugerencia Toro Pampa × Cerro Porã, el contacto y la pregunta del retorno cargado. Los km se siguen pidiendo (camino y quiebra esperada).
+- Registro: `flete.incluido = true`, transportadora «Flete incluido en el precio». Servidor 2.4.4: columna `flete_incluido = sí`; el resumen (correos, página de autorización, PDF firmado) muestra «Incluido en el precio (el vendedor entrega en la estancia)»; Asana marca fletero = SIN FLETE; en la planilla de compras van 0 viajes, ₲ 0 y la transportadora «FLETE INCLUIDO EN EL PRECIO».
+
 ## Novedades app 2.3.1 · servidor 2.4.1–2.4.3 · Vale el total de la FACTURA (02/12/2026)
 
 Regla de Lucas: **hasta que Pedro autoriza se muestran los dos totales — el acordado en la orden y el de la factura leída — y la diferencia en destaque; una vez autorizada, vale solo el total de la factura**, para el SAP, Asana, la planilla de compras, el PDF firmado, los correos y el pago.
