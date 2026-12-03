@@ -9,6 +9,13 @@ Está construido sobre el app **Registro de manejo** (misma base: PWA que se agr
 - **Km del flete = km por ruta hasta el acceso + km del camino de la empresa.** Reemplaza los agregados estimados que había (Yby Pora +6 km, La Esperanza ~21 km en línea recta). En el mapa, el tramo por ruta va en azul, el camino de la empresa en verde, con las marcas «Acceso» y el corral de la estancia; el texto de la orden dice cuántos km son de cada tramo. Los puntos intermedios que agrega el comisionista quedan antes del acceso.
 - Cerro Memby y Yby Pytá siguen como antes (hasta la coordenada de la estancia) hasta que tengan su camino. Para cambiar o agregar un camino: `CAMINOS_CORRAL` en `index.html` ([lon, lat] desde el acceso hasta el corral, y los km).
 
+## Novedades app 2.5.0 · servidor 2.5.0 · Fecha de embarque, aviso a la estancia y ruta al cambiar de estancia (03/12/2026)
+
+- **Fecha prevista de embarque** (obligatoria), en «5 · Destino y flete», justo después del flete. No puede ser anterior a la fecha de la compra. Va en el PDF, en el texto para compartir y en la pantalla de la orden.
+- **Autorización** (página del enlace y app): la fecha viene precargada con la del comisionista; Pedro la acepta tal cual o la cambia. Queda en `embarque_previsto` (la del comisionista en `embarque_comisionista`, y quién la cambió en `embarque_editado_por`). En Asana llena el campo «Embarque previsto». Si el comisionista vuelve a guardar una orden ya autorizada, vale la fecha de la autorización.
+- **Ruta**: al cambiar la estancia de destino se borran los km (aunque se hayan cargado a mano) y se recalcula la ruta; si la estancia cambia mientras se calcula, se descarta la ruta vieja y se calcula la nueva.
+- **WhatsApp de embarque** (servidor): cuando la tarea de la orden en Asana se marca como completada (pago hecho), Pedro y los usuarios aprobados del app Registro de manejo de la estancia de destino reciben `oc_embarque_previsto`; el día del embarque, desde las 6:00, `oc_embarque_hoy` (si el aviso no salió ese mismo día). Solo órdenes con fecha de embarque de hoy en adelante. Disparador `revisarEmbarques` cada 15 min (`instalarAvisosEmbarque`).
+
 ## Novedades app 2.4.0 · servidor 2.4.4 · «Flete incluido» (02/12/2026)
 
 - En «5 · Destino y flete», la transportadora tiene una cuarta opción: **Flete incluido**. Es para la compra en que el vendedor entrega los animales en la estancia y el flete ya va dentro del precio.
