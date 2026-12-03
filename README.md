@@ -9,6 +9,14 @@ Está construido sobre el app **Registro de manejo** (misma base: PWA que se agr
 - **Km del flete = km por ruta hasta el acceso + km del camino de la empresa.** Reemplaza los agregados estimados que había (Yby Pora +6 km, La Esperanza ~21 km en línea recta). En el mapa, el tramo por ruta va en azul, el camino de la empresa en verde, con las marcas «Acceso» y el corral de la estancia; el texto de la orden dice cuántos km son de cada tramo. Los puntos intermedios que agrega el comisionista quedan antes del acceso.
 - Cerro Memby y Yby Pytá siguen como antes (hasta la coordenada de la estancia) hasta que tengan su camino. Para cambiar o agregar un camino: `CAMINOS_CORRAL` en `index.html` ([lon, lat] desde el acceso hasta el corral, y los km).
 
+## Novedades app 2.6.0 · servidor 2.5.1 · Llegada y quiebra en la lista (03/12/2026, pedido del Registro de manejo)
+
+- **Lista de órdenes**: cada orden con fila en `llegadas` muestra debajo «✅ Recibido dd/mm · quiebra x,x %». Con varias llegadas: «✅ 35 de 40 recibidos · dd/mm (la última) · quiebra» (cabezas sumadas, quiebra ponderada por cabezas, calculada en el servidor). Sin peso de llegada: «quiebra pendiente». Color por `quiebre_alerta`: rojo = alta, naranja = baja, verde = normal. También en las órdenes de otros (resúmenes del administrador).
+- La sincronización por «listar» ahora también actualiza la llegada (antes solo cambiaba con una decisión nueva).
+- **Servidor 2.5.1**: `llegadaResumen_` devuelve `quiebre_alerta` (alta gana a baja), `fecha_ultima` y `cabezas_con_peso`.
+- **`fila_planilla_compras`**: el cierre (`completarPlanillaCierre_`) busca las filas de la BD COMPRAS por la columna ID APP (`<id>` o `<id>·F1…`); el número guardado solo se usa si la orden no tiene ID APP y nunca sobre una fila con el ID APP de otra orden. Al reescribir una orden autorizada, `fila_planilla_compras` se actualiza con las filas realmente escritas. `escribirPlanillaCompras_` ya buscaba por ID APP.
+- No se renombran `ID APP` (BD COMPRAS) ni `usuarios.mail` / `usuarios.telefono` (base de órdenes): los lee el Registro de manejo.
+
 ## Novedades app 2.5.0 · servidor 2.5.0 · Fecha de embarque, aviso a la estancia y ruta al cambiar de estancia (03/12/2026)
 
 - **Fecha prevista de embarque** (obligatoria), en «5 · Destino y flete», justo después del flete. No puede ser anterior a la fecha de la compra. Va en el PDF, en el texto para compartir y en la pantalla de la orden.
