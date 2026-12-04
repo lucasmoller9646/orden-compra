@@ -9,6 +9,12 @@ Está construido sobre el app **Registro de manejo** (misma base: PWA que se agr
 - **Km del flete = km por ruta hasta el acceso + km del camino de la empresa.** Reemplaza los agregados estimados que había (Yby Pora +6 km, La Esperanza ~21 km en línea recta). En el mapa, el tramo por ruta va en azul, el camino de la empresa en verde, con las marcas «Acceso» y el corral de la estancia; el texto de la orden dice cuántos km son de cada tramo. Los puntos intermedios que agrega el comisionista quedan antes del acceso.
 - Cerro Memby y Yby Pytá siguen como antes (hasta la coordenada de la estancia) hasta que tengan su camino. Para cambiar o agregar un camino: `CAMINOS_CORRAL` en `index.html` ([lon, lat] desde el acceso hasta el corral, y los km).
 
+## Novedades app 2.6.1 · servidor 2.5.2 · «Cómo facturar» ya no redondea a miles (04/12/2026)
+
+- En la compra por kg, el precio por cabeza de «Cómo facturar» ahora es total ÷ cabezas redondeado al guaraní (antes, a miles). Ejemplo: 47 cab. × 9.839 kg × 23.500 = 231.216.500 → 4.919.500 por cabeza, y 47 × 4.919.500 = 231.216.500, exactamente el total de la orden. Antes decía 4.920.000 (231.240.000) y después la autorización avisaba «la factura no coincide» por +23.500.
+- El aviso «⚠ La factura no coincide con la orden» (app y servidor) ignora diferencias de hasta 1 ₲ por cabeza, que son solo el redondeo del precio unitario.
+- La regla no cambia: una vez autorizada, se paga y se registra el total de la factura, aunque la diferencia sea de redondeo.
+
 ## Novedades app 2.6.0 · servidor 2.5.1 · Llegada y quiebra en la lista (03/12/2026, pedido del Registro de manejo)
 
 - **Lista de órdenes**: cada orden con fila en `llegadas` muestra debajo «✅ Recibido dd/mm · quiebra x,x %». Con varias llegadas: «✅ 35 de 40 recibidos · dd/mm (la última) · quiebra» (cabezas sumadas, quiebra ponderada por cabezas, calculada en el servidor). Sin peso de llegada: «quiebra pendiente». Color por `quiebre_alerta`: rojo = alta, naranja = baja, verde = normal. También en las órdenes de otros (resúmenes del administrador).

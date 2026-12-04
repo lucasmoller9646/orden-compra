@@ -1024,7 +1024,7 @@ const LOGO_PDF_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAaIAAAB4CAYAAACw2faSAACLZklEQVR42u
    Construido sobre el app "Registro de manejo" (misma base: PWA sin conexión, IndexedDB + autoguardado,
    copia en la nube, contraseñas de 4 números verificadas por el servidor, PDF con pdf-lib, mapa OSM).
    ===================================================================================================== */
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '2.6.1';
 const ESQUEMA = 'compras-ypoti/1';
 const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzpJMDSnuFe7jQjVYM7pqa-Q1Jnydm21VRosUvgcLKhAv8DFrDMRrV5ih-A9sLAhXX0Tg/exec'; // URL /exec del servidor (Apps Script) · ver README
 const EMPRESA = { razon_social:'RURAL BIOENERGIA S.A.', ruc:'80050418-6', ruc_base:'80050418' };
@@ -1304,11 +1304,12 @@ function calc(F){ const cab=cabezasDe(F), peso=pesoTotalDe(F), prom=promedioDe(F
     usd:{ total:u(pagar), cab:cab?u(pagar/cab):null, kg:pesoRef?u(pagar/pesoRef):null, puesto_cab:cab?u(puesto/cab):null, puesto_kg:pesoRef?u(puesto/pesoRef):null } }; }
 function calcDe(f){ return calc(f); }
 function comDesc(F){ const t=num(F.com_tasa); if(F.com_modo==='sin') return 'sin comisión'; if(!F.com_modo) return 'forma sin definir'; if(!(t>0)) return 'monto sin definir'; return F.com_modo==='cab'?fmt(t)+' ₲ por cabeza':fmt(t,2)+' % del total'; }
-/* "Cómo facturar": el precio cheio ya incluye el IVA. En la compra por kg, el precio por cabeza se redondea a miles y el valor a facturar es cabezas × ese precio. */
+/* "Cómo facturar": el precio cheio ya incluye el IVA. En la compra por kg, el precio por cabeza es total ÷ cabezas redondeado al guaraní (2.6.1: antes se
+   redondeaba a miles y el valor a facturar quedaba distinto del total de la orden, p. ej. 4.919.500 → 4.920.000 = +23.500 en 47 cab.). */
 function facturacion(F){ const c=calc(F); const cab=c.cab; if(!c.ok) return null; const e=estancia(F.destino); const cat=(F.categoria||'Animales');
   let lineas;
-  if(c.rango){ lineas=c.rangos.rangos.filter(r=>r.cab>0).map(r=>{ const u=Math.round(r.sub/r.cab/1000)*1000; return { cantidad:r.cab, descripcion:cat+' de '+txtRango(r)+' ('+fmt(r.precio)+' ₲/kg)', unitario:u, total:u*r.cab }; }); }
-  else { const unit = c.modoKg ? Math.round(c.pagar/cab/1000)*1000 : Math.round(c.precio); lineas=[{ cantidad:cab, descripcion:cat, unitario:unit, total:unit*cab }]; }
+  if(c.rango){ lineas=c.rangos.rangos.filter(r=>r.cab>0).map(r=>{ const u=Math.round(r.sub/r.cab); return { cantidad:r.cab, descripcion:cat+' de '+txtRango(r)+' ('+fmt(r.precio)+' ₲/kg)', unitario:u, total:u*r.cab }; }); }
+  else { const unit = c.modoKg ? Math.round(c.pagar/cab) : Math.round(c.precio); lineas=[{ cantidad:cab, descripcion:cat, unitario:unit, total:unit*cab }]; }
   const total=lineas.reduce((a,l)=>a+l.total,0);
   const fa={ cantidad:cab, descripcion:cat, unitario:lineas.length===1?lineas[0].unitario:Math.round(total/cab), lineas, total, iva5:Math.round(total/21), redondeo: total-Math.round(c.pagar) };
   let fc=null; if(F.com_modo && F.com_modo!=='sin' && c.comOk && c.com>0){ const u2 = F.com_modo==='cab' ? Math.round(num(F.com_tasa)) : Math.round(c.com/cab); const t2=u2*cab; fc={ cantidad:cab, descripcion:'Comisión por '+cab+' animales hasta '+(F.destino&&F.destino!==DESTINO_A_DEFINIR?(e?e.n:F.destino):'la estancia de destino'), unitario:u2, total:t2, iva10:Math.round(t2/11) }; }
@@ -1752,7 +1753,7 @@ function difFacturaFilas(x,t,r,rows){ const box=$('dif-factura'); if(box){ box.c
   const d=x.pago&&x.pago.decision; const cab=Number(r.cabezas)||0;
   if(d&&d.estado==='autorizada'&&Number(d.total_acordado)>0&&Number(d.total_pagar)>0){ const tf=Number(d.total_pagar), ta=Number(d.total_acordado);
     rows.splice(i,1,['Total a pagar (FACTURA)',gs(tf)],['Acordado en la orden',gs(ta)+' · diferencia '+difTxtApp(tf-ta)+' · se paga la factura']); const j=rows.findIndex(f=>f[0]==='Por cabeza'); if(j>=0&&cab) rows[j]=['Por cabeza',gs(tf/cab)+' (factura)']; return; }
-  if(d&&d.estado==='autorizada') return; const tf=totFacturaLeida(x), to=Number(t.pagar)||0; if(!tf||!to||Math.abs(tf-to)<1) return;
+  if(d&&d.estado==='autorizada') return; const tf=totFacturaLeida(x), to=Number(t.pagar)||0; if(!tf||!to||Math.abs(tf-to)<=Math.max(1,cab)) return; /* hasta 1 ₲ por cabeza = redondeo del precio unitario */
   rows.splice(i,1,['Total de la orden (acordado)',gs(to)],['⚠ TOTAL DE LA FACTURA',gs(tf)+' · diferencia '+difTxtApp(tf-to)]);
   if(box){ box.innerHTML=''; const b=document.createElement('b'); b.textContent='⚠ La factura no coincide con la orden'; box.appendChild(b);
     const p1=document.createElement('div'); p1.textContent='Orden (acordado): '+gs(to)+' · Factura: '+gs(tf)+' · Diferencia: '+difTxtApp(tf-to); box.appendChild(p1);
@@ -2039,7 +2040,7 @@ async function makePdf(r, x){
     filaF(head,true); const lin=fx.fa.lineas&&fx.fa.lineas.length>1?fx.fa.lineas:null; if(lin){ lin.forEach(l=>filaF([String(l.cantidad), l.descripcion, gs(l.unitario), '5 %', gs(l.total), ''])); filaF(['', 'Total animales', '', '5 %', gs(fx.fa.total), gs(fx.fa.iva5)]); } else filaF([String(fx.fa.cantidad), fx.fa.descripcion, gs(fx.fa.unitario), '5 %', gs(fx.fa.total), gs(fx.fa.iva5)]);
     if(fx.fc) filaF([String(fx.fc.cantidad), fx.fc.descripcion, gs(fx.fc.unitario), '10 %', gs(fx.fc.total), gs(fx.fc.iva10)]);
     /* v1.6.1: la factura modelo (con el importe en letras) va solo en el app y en el mensaje al vendedor, no en el PDF */
-    const nota=wrap('El precio ya incluye el IVA. Precio unitario por cabeza'+(r.precio_modo==='kg'?' (convertido de Gs/kg vivo y redondeado a miles)':'')+'; en la columna del IVA va el valor a facturar y, abajo, en la liquidación del IVA, el valor a facturar dividido por 21 (animales) o por 11 (comisión).',7.6,font,W-M*2); need(nota.length*9+4); nota.forEach((l,i)=>page.drawText(l,{x:M,y:y-3-i*9,size:7.6,font,color:grey})); y-=nota.length*9+8; }
+    const nota=wrap('El precio ya incluye el IVA. Precio unitario por cabeza'+(r.precio_modo==='kg'?' (convertido de Gs/kg vivo, redondeado al guaraní)':'')+'; en la columna del IVA va el valor a facturar y, abajo, en la liquidación del IVA, el valor a facturar dividido por 21 (animales) o por 11 (comisión).',7.6,font,W-M*2); need(nota.length*9+4); nota.forEach((l,i)=>page.drawText(l,{x:M,y:y-3-i*9,size:7.6,font,color:grey})); y-=nota.length*9+8; }
   if(r.observaciones){ const ln=wrap(r.observaciones,9,font,W-M*2-120); need(ln.length*12+6); page.drawText('Observaciones',{x:M,y,size:8.2,font,color:grey}); ln.forEach((l,i)=>page.drawText(l,{x:M+120,y:y-i*12,size:9,font,color:ink})); y-=ln.length*12+8; }
   /* v1.6: sin 'Detalle por animal (peso y valor)': la hoja de pesaje de la página 1 ya lleva los pesos y no hace falta el valor por animal */
   need(44); y-=22; const sw=(W-M*2-30)/2; [['Comisionista ('+(r.comisionista||'')+')',M],['Recibido por (Ypoti)',M+sw+30]].forEach(([lab,sx])=>{ page.drawLine({start:{x:sx,y},end:{x:sx+sw,y},thickness:.7,color:ink}); page.drawText(ansi(lab),{x:sx+(sw-font.widthOfTextAtSize(ansi(lab),8.5))/2,y:y-11,size:8.5,font,color:ink}); }); y-=20;
