@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2F5233">
+<title>Ruta a la estancia · Grupo Ypoti</title>
+<link rel="stylesheet" href="leaflet.css">
+<script src="leaflet.js"></script>
+<style>
+:root{--verde:#2F5233;--verde2:#3E6B43;--vino:#7B241C;--crema:#F6F4EE;--tinta:#1F2A21;--gris:#5A665C;--naranja:#F6921E;--azul:#1A73E8}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#E9E7E0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'DejaVu Sans',sans-serif;color:var(--tinta);touch-action:manipulation;-webkit-text-size-adjust:100%}
+header{position:fixed;top:0;left:0;right:0;z-index:1000;background:var(--verde);color:var(--crema);display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;min-height:58px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+header button.volver{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:var(--crema);font-size:22px;flex:none}
+header button.volver[hidden]{display:none}
+header .t{min-width:0}
+header .k{font-size:11px;letter-spacing:1.6px;font-weight:700;color:#CFE0CB}
+header h1{font-size:19px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mapa{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 58px);z-index:1}
+.leaflet-container{background:#3a4a3a;font-family:inherit}
+.leaflet-control-attribution{font-size:9px}
+/* panel de abajo */
+#panel{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:1000;background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.3);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+#panel[hidden]{display:none}
+#instr{display:flex;align-items:center;gap:12px;min-height:52px}
+#ico{width:52px;height:52px;flex:none;border-radius:12px;background:var(--verde);color:#fff;display:flex;align-items:center;justify-content:center}
+#ico svg{width:34px;height:34px}
+#txt{flex:1;min-width:0}
+#txt b{display:block;font-size:19px;line-height:1.2}
+#txt span{display:block;font-size:14px;color:var(--gris);margin-top:2px}
+#panel.alerta #ico{background:var(--vino)}
+#panel.ok #ico{background:#2E8B3E}
+.fila{display:flex;gap:8px}
+.fila button,.fila a{flex:1;border:0;border-radius:11px;padding:12px 8px;font-size:15px;font-weight:700;text-align:center;text-decoration:none;font-family:inherit}
+.prim{background:var(--vino);color:#fff}
+.sec{background:#EEF1EC;color:var(--verde)}
+.fila [hidden]{display:none}
+#estado{font-size:12px;color:var(--gris);text-align:center}
+/* botón centrar */
+#centrar{position:fixed;right:12px;z-index:1000;width:48px;height:48px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center}
+#centrar svg{width:26px;height:26px}
+#centrar.on svg{fill:var(--azul)}
+#centrar[hidden]{display:none}
+/* marcador de la persona */
+.yo{width:64px;height:64px;position:relative}
+.yo .cono{position:absolute;inset:0;transition:transform .35s ease-out}
+.yo .cono[hidden]{display:none}
+.yo .punto{position:absolute;left:23px;top:23px;width:18px;height:18px;border-radius:50%;background:var(--azul);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.4)}
+.pin{width:30px;height:42px}
+/* lista de estancias */
+#lista{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 58px);overflow:auto;padding:14px;z-index:5;background:#F3F2EC}
+#lista[hidden]{display:none}
+#lista p{color:var(--gris);font-size:14px;margin:2px 4px 12px}
+#lista a{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #DDDAD2;border-radius:14px;padding:16px;margin-bottom:10px;text-decoration:none;color:var(--tinta);font-size:18px;font-weight:700}
+#lista a span{font-size:14px;color:var(--gris);font-weight:400}
+</style>
+</head>
+<body>
+<header>
+  <button class="volver" id="volver" aria-label="Volver" hidden>←</button>
+  <div class="t"><div class="k">GRUPO YPOTI · RUTA CON GPS</div><h1 id="titulo">Estancias</h1></div>
+</header>
+<div id="mapa"></div>
+<div id="lista" hidden><p>Elegí la estancia. El celular te muestra el camino desde la entrada hasta el corral.</p></div>
+<button id="centrar" aria-label="Centrar en mi ubicación" hidden><svg viewBox="0 0 24 24" fill="#444"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A9 9 0 0 0 13 3.06V1h-2v2.06A9 9 0 0 0 3.06 11H1v2h2.06A9 9 0 0 0 11 20.94V23h2v-2.06A9 9 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg></button>
+<div id="panel" hidden>
+  <div id="instr"><div id="ico"></div><div id="txt"><b id="t1"></b><span id="t2"></span></div></div>
+  <div class="fila"><button class="prim" id="iniciar">▶ Iniciar GPS</button><a class="sec" id="gmaps" target="_blank" rel="noopener">Ir a la entrada (Google Maps)</a></div>
+  <div id="estado"></div>
+</div>
+<script>
+/* Ruta con GPS hasta el corral de cada estancia (Grupo Ypoti).
+   Los caminos internos no están en Google Maps: esta página dibuja el camino trazado por la empresa
+   (shapefile caminhos_ate_curral_fazendas, el mismo del app de compras) y muestra encima la ubicación y el rumbo del celular.
+   Uso: ruta.html?e=<id>  (ypoti, yby-pora, santa-clara, lusipar, bella-vista, la-esperanza). Puntos [lat, lon]; el primero es la entrada y el último el corral. */
+const ESTANCIAS = [
+  {"id":"ypoti","nombre":"Estancia Ypoti","fin":"el corral","pts":[[-23.30098,-56.70949],[-23.3012,-56.7095],[-23.30133,-56.70992],[-23.30139,-56.71026],[-23.3015,-56.71083],[-23.30157,-56.71128],[-23.30161,-56.71152],[-23.30187,-56.71154],[-23.30224,-56.71155],[-23.30258,-56.71152],[-23.30284,-56.71151],[-23.30303,-56.71155],[-23.30318,-56.71179],[-23.30324,-56.71204],[-23.30345,-56.7123],[-23.30378,-56.71231],[-23.30405,-56.71231],[-23.31616,-56.71162],[-23.31513,-56.70584]]},
+  {"id":"yby-pora","nombre":"Estancia Yby Pora","fin":"el corral","pts":[[-23.28634,-56.49193],[-23.2847,-56.47642],[-23.28482,-56.47597],[-23.28493,-56.47577],[-23.28514,-56.47566],[-23.28536,-56.4756],[-23.28678,-56.47542],[-23.28697,-56.47534],[-23.28705,-56.47522],[-23.28704,-56.47501],[-23.28394,-56.44729],[-23.2835,-56.44662],[-23.28321,-56.4458],[-23.28316,-56.44528],[-23.2823,-56.40616],[-23.27673,-56.39913],[-23.27652,-56.39876],[-23.27646,-56.39826],[-23.27643,-56.39753],[-23.27674,-56.39387],[-23.25938,-56.39076],[-23.25916,-56.39056],[-23.25901,-56.3903],[-23.25896,-56.39015],[-23.25757,-56.38694],[-23.25736,-56.38669],[-23.25705,-56.38655],[-23.25668,-56.38647],[-23.25415,-56.38565],[-23.25309,-56.38555],[-23.25212,-56.38528],[-23.24625,-56.38499],[-23.24368,-56.38472],[-23.2434,-56.38454],[-23.24315,-56.38431],[-23.24292,-56.38407],[-23.23911,-56.37971],[-23.23885,-56.37934],[-23.23864,-56.37897],[-23.23814,-56.37811],[-23.23795,-56.37772],[-23.23781,-56.37725],[-23.23777,-56.37661],[-23.23759,-56.36703],[-23.23629,-56.35927],[-23.23607,-56.35748],[-23.236,-56.35728],[-23.23586,-56.35712],[-23.23568,-56.35698],[-23.23422,-56.35594],[-23.234,-56.35476],[-23.2341,-56.35449],[-23.23411,-56.35424],[-23.23411,-56.35401],[-23.23409,-56.35391],[-23.23395,-56.35377]]},
+  {"id":"santa-clara","nombre":"Estancia Santa Clara","fin":"el corral","pts":[[-23.65112,-56.4721],[-23.65213,-56.33823],[-23.65205,-56.3381],[-23.65193,-56.33808],[-23.59355,-56.33821],[-23.58121,-56.30452],[-23.58055,-56.30309],[-23.57937,-56.30171],[-23.56605,-56.28742],[-23.56477,-56.28517],[-23.5599,-56.26199],[-23.55933,-56.26069],[-23.55854,-56.25977],[-23.53845,-56.23976],[-23.53784,-56.23861],[-23.53713,-56.23736],[-23.52329,-56.23414],[-23.5164,-56.23121],[-23.49445,-56.22644],[-23.49411,-56.22649],[-23.49358,-56.22679],[-23.47567,-56.23731],[-23.47526,-56.23717],[-23.47488,-56.23696],[-23.47452,-56.23696]]},
+  {"id":"lusipar","nombre":"Estancia Lusipar","fin":"el corral","pts":[[-23.65112,-56.4721],[-23.65213,-56.33823],[-23.65205,-56.3381],[-23.65193,-56.33808],[-23.59355,-56.33821],[-23.58121,-56.30452],[-23.58055,-56.30309],[-23.57937,-56.30171],[-23.56605,-56.28742],[-23.56477,-56.28517],[-23.5599,-56.26199],[-23.55933,-56.26069],[-23.55854,-56.25977],[-23.53845,-56.23976],[-23.53784,-56.23861],[-23.53713,-56.23736],[-23.52329,-56.23414],[-23.5164,-56.23121],[-23.49445,-56.22644],[-23.49411,-56.22649],[-23.49358,-56.22679],[-23.47567,-56.23731],[-23.47545,-56.23752],[-23.47537,-56.23874],[-23.47452,-56.26591],[-23.48215,-56.28993],[-23.48563,-56.30105],[-23.47904,-56.30141],[-23.47862,-56.30157],[-23.47827,-56.30182],[-23.47345,-56.30526],[-23.47338,-56.30552],[-23.47349,-56.30576],[-23.47784,-56.31264],[-23.47771,-56.31283],[-23.44745,-56.33534],[-23.44663,-56.33522],[-23.44645,-56.3353],[-23.44632,-56.33588],[-23.44607,-56.3361],[-23.43746,-56.34256],[-23.4373,-56.34289],[-23.43751,-56.34342],[-23.44132,-56.35357],[-23.44101,-56.35373],[-23.44081,-56.35401]]},
+  {"id":"bella-vista","nombre":"Estancia Bella Vista","fin":"el corral","pts":[[-22.88092,-56.44135],[-22.8806,-56.44164],[-22.88008,-56.44201],[-22.87964,-56.44232],[-22.87964,-56.44271],[-22.87966,-56.44308],[-22.87964,-56.44334]]},
+  {"id":"la-esperanza","nombre":"Estancia La Esperanza","fin":"la central","pts":[[-22.38275,-56.30905],[-22.38248,-56.3085],[-22.38048,-56.30631],[-22.36549,-56.28471],[-22.36519,-56.28411],[-22.3645,-56.28316],[-22.33207,-56.23621],[-22.33211,-56.23303],[-22.33218,-56.23265],[-22.33232,-56.23235],[-22.33373,-56.22885],[-22.33383,-56.22867],[-22.33402,-56.22842],[-22.33758,-56.2246],[-22.33771,-56.22442],[-22.33783,-56.22413],[-22.33783,-56.22413],[-22.33789,-56.22399],[-22.34136,-56.2158],[-22.34073,-56.20701],[-22.33922,-56.19816],[-22.33934,-56.19645],[-22.33926,-56.19578],[-22.33945,-56.18711],[-22.33905,-56.18355],[-22.33756,-56.18363],[-22.33554,-56.18321],[-22.33123,-56.18594],[-22.32532,-56.18722],[-22.31417,-56.1866],[-22.3126,-56.18694],[-22.30141,-56.18159],[-22.30248,-56.17383],[-22.29957,-56.17301],[-22.29545,-56.16429],[-22.29718,-56.16029],[-22.29839,-56.14624],[-22.30188,-56.14168],[-22.30959,-56.14086],[-22.31046,-56.12634],[-22.31035,-56.12614],[-22.30991,-56.12592],[-22.30904,-56.12331],[-22.30929,-56.123]]}
+];
+const VEL_KMH = 36;                 // misma velocidad de las fichas de ubicación
+const FUERA_M = 120;                // más lejos que esto del camino = fuera del camino
+const LLEGADA_M = 60;
+const CACHE_TILES = 'ruta-ypoti-mapa-v1';
+const $ = id => document.getElementById(id);
+const fmtKm = m => m < 1000 ? (Math.round(m / 10) * 10) + ' m' : (m < 10000 ? (m / 1000).toFixed(1).replace('.', ',') : Math.round(m / 1000)) + ' km';
+const fmtMin = m => { const min = m / 1000 / VEL_KMH * 60; return min < 1.5 ? '1 min' : min < 60 ? Math.round(min) + ' min' : Math.floor(min / 60) + ' h ' + String(Math.round(min % 60)).padStart(2, '0'); };
+const ICON = {
+  rec: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M11 20V7.83l-4.59 4.58L5 11l7-7 7 7-1.41 1.41L13 7.83V20z"/></svg>',
+  der: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M7 22V11.5A3.5 3.5 0 0 1 10.5 8H15V4l7 6-7 6v-4h-4.5a.5.5 0 0 0-.5.5V22z"/></svg>',
+  fin: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>',
+  ojo: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>',
+  gps: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A9 9 0 0 0 13 3.06V1h-2v2.06A9 9 0 0 0 3.06 11H1v2h2.06A9 9 0 0 0 11 20.94V23h2v-2.06A9 9 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>'
+};
+ICON.izq = ICON.der.replace('<path ', '<path transform="translate(24,0) scale(-1,1)" ');
+const aFin = f => f.indexOf('el ') === 0 ? 'al ' + f.slice(3) : 'a ' + f;   // «al corral», «a la central»
+
+/* ---------- geometría: coordenadas locales en metros ---------- */
+function preparar(e) {
+  const lat0 = e.pts[0][0] * Math.PI / 180, kx = 111320 * Math.cos(lat0), ky = 110540, lon0 = e.pts[0][1], la0 = e.pts[0][0];
+  const xy = p => [(p[1] - lon0) * kx, (p[0] - la0) * ky];
+  const P = e.pts.map(xy), cum = [0];
+  for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const R = { e, P, cum, total: cum[cum.length - 1], xy };
+  R.puntoEn = s => { s = Math.max(0, Math.min(R.total, s)); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const u = (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return [P[i - 1][0] + u * (P[i][0] - P[i - 1][0]), P[i - 1][1] + u * (P[i][1] - P[i - 1][1])]; };
+  R.maniobras = maniobras(R);
+  return R;
+}
+const rumbo = (a, b) => (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI + 360) % 360;
+/* giros: cambio de rumbo de más de 35° medido 40 m antes y 40 m después de cada vértice */
+function maniobras(R) {
+  const out = [];
+  for (let i = 1; i < R.P.length - 1; i++) {
+    const s = R.cum[i]; if (s < 25 || R.total - s < 25) continue;
+    const b1 = rumbo(R.puntoEn(s - 40), R.P[i]), b2 = rumbo(R.P[i], R.puntoEn(s + 40));
+    let d = ((b2 - b1 + 540) % 360) - 180;
+    if (Math.abs(d) < 35) continue;
+    const prev = out[out.length - 1];
+    if (prev && s - prev.s < 45) { prev.d += d; continue; }   // dos quiebres pegados = un giro
+    out.push({ s, d });
+  }
+  return out.filter(m => Math.abs(m.d) >= 35).map(m => ({ s: m.s, lado: m.d > 0 ? 'der' : 'izq', fuerte: Math.abs(m.d) >= 60 }));
+}
+/* proyección de la posición sobre el camino: distancia al camino y distancia recorrida */
+function proyectar(R, q, sPrev) {
+  let best = null;
+  for (let i = 1; i < R.P.length; i++) {
+    const a = R.P[i - 1], b = R.P[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+    const u = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2));
+    const px = a[0] + u * dx, py = a[1] + u * dy, d = Math.hypot(q[0] - px, q[1] - py), s = R.cum[i - 1] + u * Math.sqrt(L2);
+    const costo = d + (sPrev != null && Math.abs(s - sPrev) > 1500 ? 80 : 0);   // evita saltar a otro tramo cercano del mismo camino
+    if (!best || costo < best.costo) best = { d, s, costo };
+  }
+  return best;
+}
+
+/* ---------- mapa (Esri, con copia en el celular para usar sin señal) ---------- */
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const URL_IMG = ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', URL_LAB = ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
+const hayCache = 'caches' in window && window.isSecureContext;
+async function tileBlob(url, guardar) {
+  if (hayCache) { try { const c = await caches.open(CACHE_TILES); const hit = await c.match(url); if (hit) return hit; const r = await fetch(url, { mode: 'cors' }); if (r.ok && guardar !== false) await c.put(url, r.clone()); return r; } catch (e) { /* sin señal y sin copia */ } }
+  return null;
+}
+const CapaCache = L.TileLayer.extend({
+  createTile(coords, done) {
+    const img = document.createElement('img'); img.alt = ''; img.setAttribute('role', 'presentation');
+    const url = this.getTileUrl(coords);
+    if (!hayCache) { img.onload = () => done(null, img); img.onerror = e => done(e, img); img.src = url; return img; }
+    tileBlob(url).then(r => r ? r.blob() : null).then(b => {
+      img.onload = () => { if (b) URL.revokeObjectURL(img.src); done(null, img); }; img.onerror = e => done(e, img);
+      img.src = b ? URL.createObjectURL(b) : url;
+    });
+    return img;
+  }
+});
+function tilesDelCamino(R, zmin, zmax) {
+  const set = new Set();
+  for (let z = zmin; z <= zmax; z++) {
+    const n = 2 ** z, paso = Math.max(40, 40075000 * Math.cos(R.e.pts[0][0] * Math.PI / 180) / n / 3);
+    const lista = []; for (let s = 0; s <= R.total; s += paso) lista.push(s); lista.push(R.total);
+    for (const s of lista) {
+      const p = R.puntoEn(s), lat = R.e.pts[0][0] + p[1] / 110540, lon = R.e.pts[0][1] + p[0] / (111320 * Math.cos(R.e.pts[0][0] * Math.PI / 180));
+      const x = Math.floor((lon + 180) / 360 * n), sn = Math.sin(lat * Math.PI / 180), y = Math.floor((0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * n);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) set.add(z + '/' + (y + dy) + '/' + (x + dx));
+    }
+  }
+  return [...set];
+}
+async function guardarMapa(R) {
+  if (!hayCache) return;
+  const zyx = tilesDelCamino(R, 10, 16), urls = [];
+  zyx.forEach(t => { urls.push(ESRI + 'World_Imagery/MapServer/tile/' + t); urls.push(ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/' + t); });
+  let hechos = 0, fallas = 0; const total = urls.length;
+  const aviso = () => { if (!GPS.activo) $('estado').textContent = hechos < total ? 'Guardando el mapa para usar sin señal… ' + Math.round(hechos / total * 100) + ' %' : (fallas ? 'Mapa guardado en parte (sin señal en algunos tramos).' : '✓ Mapa guardado: funciona aunque no haya señal en el camino.'); };
+  const trabajador = async () => { while (urls.length) { const u = urls.shift(); const r = await tileBlob(u); if (!r) fallas++; hechos++; if (hechos % 10 === 0 || !urls.length) aviso(); } };
+  aviso(); await Promise.all([trabajador(), trabajador(), trabajador(), trabajador()]); aviso();
+}
+
+/* ---------- estado ---------- */
+let R = null, mapa = null, yo = null, prec = null, seguir = true, sPrev = null, rumboGps = null, rumboBrujula = null, tBrujula = 0, wake = null;
+const GPS = { activo: false, id: null, ult: null };
+
+function pinSvg(col) { return L.divIcon({ className: '', iconSize: [30, 42], iconAnchor: [15, 41], html: '<svg class="pin" viewBox="0 0 30 42"><path d="M15 41S2 24.5 2 14.5a13 13 0 0 1 26 0C28 24.5 15 41 15 41z" fill="' + col + '" stroke="#fff" stroke-width="2.5"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>' }); }
+function iconoYo() { return L.divIcon({ className: '', iconSize: [64, 64], iconAnchor: [32, 32], html: '<div class="yo"><svg class="cono" id="cono" viewBox="0 0 64 64" hidden><defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1A73E8" stop-opacity=".55"/><stop offset="1" stop-color="#1A73E8" stop-opacity="0"/></linearGradient></defs><path d="M32 32 L14 2 A34 34 0 0 1 50 2 Z" fill="url(#g)"/><path d="M32 9 L40 25 L32 21 L24 25 Z" fill="#1A73E8" stroke="#fff" stroke-width="1.5"/></svg><div class="punto"></div></div>' }); }
+
+function abrir(id) {
+  const e = ESTANCIAS.find(x => x.id === id);
+  if (!e) return mostrarLista();
+  R = preparar(e);
+  $('titulo').textContent = e.nombre; document.title = 'Ruta · ' + e.nombre;
+  $('volver').hidden = false; $('lista').hidden = true; $('panel').hidden = false;
+  const ent = e.pts[0];
+  $('gmaps').href = 'https://www.google.com/maps/dir/?api=1&destination=' + ent[0] + ',' + ent[1] + '&travelmode=driving';
+  if (!mapa) {
+    mapa = L.map('mapa', { zoomControl: false, attributionControl: true, maxZoom: 19 });
+    new CapaCache(URL_IMG, { maxNativeZoom: 18, maxZoom: 19, attribution: 'Imagen: Esri, Maxar, Earthstar Geographics' }).addTo(mapa);
+    new CapaCache(URL_LAB, { maxNativeZoom: 18, maxZoom: 19 }).addTo(mapa);
+    mapa.attributionControl.setPosition('topright'); mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    mapa.on('dragstart', () => { seguir = false; $('centrar').classList.remove('on'); });
+  }
+  L.polyline(e.pts, { color: '#fff', weight: 10, opacity: .9 }).addTo(mapa);
+  L.polyline(e.pts, { color: '#F6921E', weight: 6 }).addTo(mapa);
+  L.marker(ent, { icon: pinSvg('#76BE28'), title: 'Entrada' }).addTo(mapa);
+  L.marker(e.pts[e.pts.length - 1], { icon: pinSvg('#E8483C'), title: 'Corral' }).addTo(mapa);
+  ajustarPanel();
+  mapa.fitBounds(L.latLngBounds(e.pts), { paddingTopLeft: [24, 24], paddingBottomRight: [24, $('panel').offsetHeight + 24] });
+  pintarInicio();
+  guardarMapa(R);
+}
+function ajustarPanel() { $('centrar').style.bottom = 'calc(env(safe-area-inset-bottom) + ' + ($('panel').offsetHeight + 20) + 'px)'; }
+function poner(tipo, t1, t2, clase) { $('ico').innerHTML = ICON[tipo]; $('t1').textContent = t1; $('t2').textContent = t2 || ''; $('panel').className = clase || ''; ajustarPanel(); }
+function pintarInicio() {
+  poner('gps', 'Camino de ' + fmtKm(R.total) + ' hasta ' + R.e.fin, 'Línea naranja: el camino · Pin verde: entrada · Pin rojo: ' + R.e.fin + '. Tocá «Iniciar GPS» para ver dónde estás.');
+}
+
+/* ---------- GPS y brújula ---------- */
+async function iniciar() {
+  if (GPS.activo) return detener();
+  if (!('geolocation' in navigator)) { poner('ojo', 'Este celular no da la ubicación', 'Usá el mapa y el pin verde de la entrada.', 'alerta'); return; }
+  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) { /* sin brújula: se usa el rumbo del GPS */ }
+  window.addEventListener('deviceorientationabsolute', brujula, true);
+  window.addEventListener('deviceorientation', brujula, true);
+  GPS.activo = true; $('iniciar').textContent = '■ Detener'; $('estado').textContent = 'Buscando la señal del GPS…';
+  poner('gps', 'Buscando tu ubicación…', 'Si el celular pregunta, permití el acceso a la ubicación.');
+  GPS.id = navigator.geolocation.watchPosition(posicion, errorGps, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+  seguir = true; $('centrar').hidden = false; $('centrar').classList.add('on');
+  pantallaEncendida();
+}
+function detener() {
+  GPS.activo = false; if (GPS.id != null) navigator.geolocation.clearWatch(GPS.id); GPS.id = null;
+  window.removeEventListener('deviceorientationabsolute', brujula, true); window.removeEventListener('deviceorientation', brujula, true);
+  $('iniciar').textContent = '▶ Iniciar GPS'; $('estado').textContent = ''; $('centrar').hidden = true;
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+  pintarInicio();
+}
+async function pantallaEncendida() { try { if ('wakeLock' in navigator && GPS.activo && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pantallaEncendida(); });
+function brujula(ev) {
+  let h = null;
+  if (ev.webkitCompassHeading != null) h = ev.webkitCompassHeading;                // iPhone
+  else if ((ev.absolute || ev.type === 'deviceorientationabsolute') && ev.alpha != null) h = 360 - ev.alpha;   // Android
+  if (h == null) return;
+  const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  h = (h + ang + 360) % 360;
+  if (rumboBrujula == null) rumboBrujula = h; else { const d = ((h - rumboBrujula + 540) % 360) - 180; rumboBrujula = (rumboBrujula + d * 0.25 + 360) % 360; }
+  tBrujula = Date.now(); girar();
+}
+let anguloMostrado = null;
+function girar() {
+  const c = document.getElementById('cono'); if (!c) return;
+  const enMovimiento = GPS.ult && GPS.ult.coords.speed != null && GPS.ult.coords.speed > 1.5 && rumboGps != null;
+  const h = enMovimiento ? rumboGps : (Date.now() - tBrujula < 3000 ? rumboBrujula : rumboGps);
+  if (h == null) { c.setAttribute('hidden', ''); return; }
+  c.removeAttribute('hidden');   // es un <svg>: la propiedad .hidden no existe
+  if (anguloMostrado == null) anguloMostrado = h; else { const d = ((h - (anguloMostrado % 360) + 540) % 360) - 180; anguloMostrado += d; }   // gira por el lado más corto
+  c.style.transform = 'rotate(' + anguloMostrado + 'deg)';
+}
+function errorGps(err) {
+  const msg = err.code === 1 ? 'Sin permiso de ubicación' : 'Sin señal del GPS';
+  poner('ojo', msg, err.code === 1 ? 'Permití la ubicación para esta página en la configuración del navegador y tocá Iniciar de nuevo.' : 'Esperando la señal… salí a un lugar abierto si estás bajo techo.', 'alerta');
+  if (err.code === 1) detener();
+}
+function posicion(pos) {
+  GPS.ult = pos;
+  const ll = [pos.coords.latitude, pos.coords.longitude], acc = pos.coords.accuracy || 0;
+  if (pos.coords.heading != null && !isNaN(pos.coords.heading) && pos.coords.speed > 1.5) rumboGps = pos.coords.heading;
+  if (!yo) { yo = L.marker(ll, { icon: iconoYo(), interactive: false, zIndexOffset: 1000 }).addTo(mapa); prec = L.circle(ll, { radius: acc, color: '#1A73E8', weight: 1, fillOpacity: .08, interactive: false }).addTo(mapa); }
+  else { yo.setLatLng(ll); prec.setLatLng(ll).setRadius(acc); }
+  girar();
+  $('estado').textContent = 'GPS activo · precisión ' + Math.round(acc) + ' m';
+  const pr = proyectar(R, R.xy(ll), sPrev);
+  guiar(pr, acc);
+  if (seguir) { const z = Math.max(mapa.getZoom(), pr.d > FUERA_M * 4 ? 13 : 16); mapa.setView(ll, Math.min(z, 17), { animate: true }); }
+}
+function guiar(pr, acc) {
+  const tol = FUERA_M + Math.min(acc, 100);
+  const falta = R.total - pr.s;
+  if (pr.d > tol) {
+    if (pr.s < 30) { poner('ojo', 'Todavía no estás en el camino', 'La entrada está a ' + fmtKm(pr.d) + ' en línea recta. Usá «Ir a la entrada» para llegar por la ruta.', 'alerta'); return; }
+    poner('ojo', 'Fuera del camino · ' + fmtKm(pr.d), 'Volvé a la línea naranja. Faltan ' + fmtKm(falta) + ' hasta ' + R.e.fin + '.', 'alerta'); return;
+  }
+  sPrev = pr.s;
+  if (falta < LLEGADA_M) { poner('fin', 'Llegaste ' + aFin(R.e.fin), R.e.nombre, 'ok'); return; }
+  const prox = R.maniobras.find(m => m.s > pr.s + 10);
+  const resto = 'Faltan ' + fmtKm(falta) + ' · ~' + fmtMin(falta) + ' hasta ' + R.e.fin;
+  if (!prox) { poner('fin', 'Seguí recto ' + fmtKm(falta) + ' hasta ' + R.e.fin, resto); return; }
+  const dist = prox.s - pr.s, lado = prox.lado === 'izq' ? 'a la izquierda' : 'a la derecha';
+  const accion = (prox.fuerte ? 'doblá ' : 'seguí ') + lado;
+  if (dist > 1500) poner('rec', 'Seguí por el camino ' + fmtKm(dist), 'Después ' + accion + '. ' + resto);
+  else poner(prox.lado, 'En ' + fmtKm(dist) + ', ' + accion, resto);
+}
+
+/* ---------- lista e inicio ---------- */
+function mostrarLista() {
+  $('titulo').textContent = 'Estancias'; $('volver').hidden = true; $('panel').hidden = true; $('lista').hidden = false;
+  const L0 = $('lista'); if (!L0.querySelector('a')) ESTANCIAS.forEach(e => { const r = preparar(e); const a = document.createElement('a'); a.href = '?e=' + e.id; a.innerHTML = '<div></div><span></span>'; a.firstChild.textContent = e.nombre; a.lastChild.textContent = fmtKm(r.total); L0.appendChild(a); });
+}
+$('volver').onclick = () => { if (GPS.activo) detener(); location.href = location.pathname; };
+$('iniciar').onclick = iniciar;
+$('centrar').onclick = () => { seguir = true; $('centrar').classList.add('on'); if (GPS.ult) mapa.setView([GPS.ult.coords.latitude, GPS.ult.coords.longitude], Math.max(mapa.getZoom(), 16)); };
+window.addEventListener('resize', ajustarPanel);
+const id = new URLSearchParams(location.search).get('e');
+if (id) abrir(id); else mostrarLista();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (window.__test) window.__test({ preparar, proyectar, maniobras, ESTANCIAS, get R() { return R; }, posicion, guiar });
+</script>
+</body>
+</html>

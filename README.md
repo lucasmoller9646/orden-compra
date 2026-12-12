@@ -9,6 +9,15 @@ Está construido sobre el app **Registro de manejo** (misma base: PWA que se agr
 - **Km del flete = km por ruta hasta el acceso + km del camino de la empresa.** Reemplaza los agregados estimados que había (Yby Pora +6 km, La Esperanza ~21 km en línea recta). En el mapa, el tramo por ruta va en azul, el camino de la empresa en verde, con las marcas «Acceso» y el corral de la estancia; el texto de la orden dice cuántos km son de cada tramo. Los puntos intermedios que agrega el comisionista quedan antes del acceso.
 - Cerro Memby y Yby Pytá siguen como antes (hasta la coordenada de la estancia) hasta que tengan su camino. Para cambiar o agregar un camino: `CAMINOS_CORRAL` en `index.html` ([lon, lat] desde el acceso hasta el corral, y los km).
 
+## Ruta con GPS hasta el corral · `ruta.html` (12/12/2026)
+
+- Página aparte del app, para los camioneros y comisionistas: `https://ypoti.com/apps/compras/ruta.html?e=<estancia>` (`ypoti`, `yby-pora`, `santa-clara`, `lusipar`, `bella-vista`, `la-esperanza`; sin `?e=` muestra la lista). Se abre por el QR 2 de las fichas de ubicación de cada estancia.
+- Los caminos internos no están en Google Maps (Google no traza ruta en Yby Pora ni en La Esperanza y en Lusipar lleva por otro lado). La página dibuja el camino de la empresa (shapefile `caminhos_ate_curral_fazendas`, el mismo de `CAMINOS_CORRAL` del app) sobre la imagen satelital y muestra la ubicación del celular con el rumbo (GPS en movimiento; brújula del celular parado).
+- Indica el próximo giro («En 350 m, doblá a la izquierda»), lo que falta hasta el corral, avisa si la persona salió del camino y cuando llegó. Mantiene la pantalla encendida mientras el GPS está activo.
+- Al abrir, guarda en el celular el mapa del corredor del camino (zoom 10 a 16) para seguir funcionando sin señal. Botón «Ir a la entrada» abre Google Maps solo hasta la entrada.
+- Leaflet 1.9.4 va en el repositorio (`leaflet.js`, `leaflet.css`) para funcionar sin conexión. El `sw.js` (v30) guarda `ruta.html` y Leaflet, pero siempre busca primero en la red, para que una corrección llegue enseguida.
+- Para cambiar un camino: actualizar los puntos en `ESTANCIAS` dentro de `ruta.html` (y en `CAMINOS_CORRAL` del `index.html`). [lat, lon]; el primero es la entrada y el último el corral.
+
 ## Novedades app 2.6.1 · servidor 2.5.2 · «Cómo facturar» ya no redondea a miles (04/12/2026)
 
 - En la compra por kg, el precio por cabeza de «Cómo facturar» ahora es total ÷ cabezas redondeado al guaraní (antes, a miles). Ejemplo: 47 cab. × 9.839 kg × 23.500 = 231.216.500 → 4.919.500 por cabeza, y 47 × 4.919.500 = 231.216.500, exactamente el total de la orden. Antes decía 4.920.000 (231.240.000) y después la autorización avisaba «la factura no coincide» por +23.500.
