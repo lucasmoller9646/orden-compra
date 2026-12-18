@@ -1,5 +1,5 @@
 // Service worker: deja el app disponible sin conexión después de la primera visita.
-const CACHE = 'compras-ypoti-v31';
+const CACHE = 'compras-ypoti-v32';
 const FILES = ['./', './index.html', './manifest.webmanifest', './ruta.html', './leaflet.js', './leaflet.css'];
 // ruta.html (GPS hasta el corral, se abre por el QR de las fichas de ubicación): siempre se busca primero en la red, para que una corrección llegue enseguida
 const RED_PRIMERO = /\/(ruta\.html|leaflet\.(js|css))$/;

@@ -1024,9 +1024,10 @@ const LOGO_PDF_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAaIAAAB4CAYAAACw2faSAACLZklEQVR42u
    Construido sobre el app "Registro de manejo" (misma base: PWA sin conexión, IndexedDB + autoguardado,
    copia en la nube, contraseñas de 4 números verificadas por el servidor, PDF con pdf-lib, mapa OSM).
    ===================================================================================================== */
-const APP_VERSION = '2.6.2';
+const APP_VERSION = '2.7.0';
 const ESQUEMA = 'compras-ypoti/1';
-const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzpJMDSnuFe7jQjVYM7pqa-Q1Jnydm21VRosUvgcLKhAv8DFrDMRrV5ih-A9sLAhXX0Tg/exec'; // URL /exec del servidor (Apps Script) · ver README
+const APPS_SCRIPT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzpJMDSnuFe7jQjVYM7pqa-Q1Jnydm21VRosUvgcLKhAv8DFrDMRrV5ih-A9sLAhXX0Tg/exec'; // servidor anterior: respaldo si Supabase no atiende
+const DEFAULT_ENDPOINT = 'https://qrzziubrtdvlblukdtff.supabase.co/functions/v1/compras'; // URL /exec del servidor (Apps Script) · ver README
 const EMPRESA = { razon_social:'RURAL BIOENERGIA S.A.', ruc:'80050418-6', ruc_base:'80050418' };
 const CAPACIDAD_VIAJE = 52; // animales por camión/jaula (aprox.)
 const VIDEO_MAX_MB = 0;     // 0 = sin límite de tamaño (se sube por partes directo al Drive)
@@ -1129,8 +1130,10 @@ function updateNet(){ const p=$('netpill'); const on=navigator.onLine; p.textCon
 window.addEventListener('online',()=>{ updateNet(); syncPendientes(); }); window.addEventListener('offline',updateNet);
 
 /* ---------- servidor ---------- */
+/* v2.7.0: Supabase primero; si la función no llega a atender (sin conexión con Supabase o HTTP distinto de 200), el pedido no salió y va al Apps Script de antes. */
+function fetchServidor(url, o){ if(url!==DEFAULT_ENDPOINT) return fetch(url,o); return fetch(url,o).then(r=> r.status===200 ? r : fetch(APPS_SCRIPT_ENDPOINT,o)).catch(e=>{ if(e&&e.name==='AbortError') throw e; return fetch(APPS_SCRIPT_ENDPOINT,o); }); }
 async function post(body, opc){ opc=opc||{}; if(!cfg.endpoint||/PEGAR_AQUI/.test(cfg.endpoint)) throw new Error('Falta configurar la URL del servidor.'); const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(), opc.timeout||45000);
-  try{ if(sesion && !body.clave){ body.usuario=sesion.nombre; body.clave=sesion.clave; } const res=await fetch(cfg.endpoint,{method:'POST', body:JSON.stringify(body), redirect:'follow', signal:ctrl.signal}); const txt=await res.text(); let j={}; try{ j=JSON.parse(txt); }catch(e){ throw new Error('Respuesta inválida del servidor'); } if(j.srv) recordarServidor(j.srv); if(!res.ok||j.ok===false){ if(j.codigo==='sesion' && sesion && body.tipo!=='login'){ setTimeout(()=>{ if(sesion){ toast(j.error||'Vuelva a ingresar con su PIN.'); cerrarSesion(); } },0); } throw Object.assign(new Error(j.error||('HTTP '+res.status)),{servidor:true, codigo:j.codigo||null}); } return j; } finally{ clearTimeout(to); } }
+  try{ if(sesion && !body.clave){ body.usuario=sesion.nombre; body.clave=sesion.clave; } const res=await fetchServidor(cfg.endpoint,{method:'POST', body:JSON.stringify(body), redirect:'follow', signal:ctrl.signal}); const txt=await res.text(); let j={}; try{ j=JSON.parse(txt); }catch(e){ throw new Error('Respuesta inválida del servidor'); } if(j.srv) recordarServidor(j.srv); if(!res.ok||j.ok===false){ if(j.codigo==='sesion' && sesion && body.tipo!=='login'){ setTimeout(()=>{ if(sesion){ toast(j.error||'Vuelva a ingresar con su PIN.'); cerrarSesion(); } },0); } throw Object.assign(new Error(j.error||('HTTP '+res.status)),{servidor:true, codigo:j.codigo||null}); } return j; } finally{ clearTimeout(to); } }
 /* v1.6.1: importe en letras (guaraníes), para la factura modelo y el mensaje al vendedor */
 function numALetras(n){ n=Math.round(Math.abs(Number(n)||0)); if(n===0) return 'cero';
   const U=['','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiún','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];

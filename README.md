@@ -4,6 +4,12 @@ App para que los comisionistas y el director de originación registren cada comp
 
 Está construido sobre el app **Registro de manejo** (misma base: PWA que se agrega a la pantalla de inicio, funciona sin señal, guarda solo cada 2 segundos en el teléfono y copia a la nube cuando hay señal, PIN de 6 números verificado por el servidor, PDF generado en el teléfono con pdf-lib, mapa OpenStreetMap, servidor en Google Apps Script con planilla + Drive + correo).
 
+## Novedades app 2.7.0 · servidor 2.6.0 · Servidor en Supabase (18/12/2026)
+
+- El app manda cada pedido a la función `compras` del Supabase (`https://qrzziubrtdvlblukdtff.supabase.co/functions/v1/compras`), que hoy lo reenvía al mismo Apps Script y anota cada pedido (tipo, usuario, tiempo, error). Los pedidos pasan a responderse en el Supabase uno a uno, sin publicar otra versión del app.
+- Respaldo: si el Supabase no atiende (sin conexión o HTTP distinto de 200), el mismo pedido va al Apps Script de antes (el pedido no había salido: no hay órdenes repetidas).
+- Los enlaces `?lista=1`, `?oc=…` y demás siguen funcionando (la función los redirige al Apps Script; `autorizar.html` sigue yendo directo).
+
 ## Novedades app 2.2.0 · El camino hasta el corral lo pone la empresa (23/11/2026)
 - El ruteo automático (OSRM / OpenStreetMap) a veces no conoce los caminos rurales que llegan a nuestras estancias. Desde la 2.2.0 la ruta calculada va **solo hasta el acceso en la ruta principal**, y de ahí al **corral** se usa el camino trazado por la empresa (shapefile `caminos_ate_curral_fazendas`, SIRGAS 2000 / UTM 21S): Ypoti 2,5 km · Yby Pora 18,0 km · Lusipar 55,6 km · Santa Clara 39,9 km (salen del mismo acceso que Lusipar) · Bella Vista 0,3 km · La Esperanza 26,9 km.
 - **Km del flete = km por ruta hasta el acceso + km del camino de la empresa.** Reemplaza los agregados estimados que había (Yby Pora +6 km, La Esperanza ~21 km en línea recta). En el mapa, el tramo por ruta va en azul, el camino de la empresa en verde, con las marcas «Acceso» y el corral de la estancia; el texto de la orden dice cuántos km son de cada tramo. Los puntos intermedios que agrega el comisionista quedan antes del acceso.
